@@ -14,6 +14,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ensureNapiAddon } from './b8g-stealify-napi.mts';
 
+export interface NativeOpBinding {
+  readonly op: number;
+  readonly kind: 'str' | 'num';
+}
+
+export type NativeOpsSchema = Readonly<Record<string, NativeOpBinding>>;
+
 export interface NativeB8gModuleHandle {
   readonly name: string;
   readonly ociRef: string;
@@ -23,6 +30,7 @@ export interface NativeB8gModuleHandle {
   step(op: number, arg?: number): number;
   stepStr(op: number, str: string): number;
   close(): void;
+  readonly [methodName: string]: unknown;
 }
 
 export interface NapiBridge {
@@ -30,7 +38,7 @@ export interface NapiBridge {
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const nativeRegistry = new Map<string, { dllPath: string; arenaBytes: number }>();
+const nativeRegistry = new Map<string, { dllPath: string; arenaBytes: number; ops?: NativeOpsSchema }>();
 let cachedBridge: NapiBridge | null = null;
 
 export function getNapiBridge(): NapiBridge {
@@ -42,15 +50,31 @@ export function getNapiBridge(): NapiBridge {
   return cachedBridge;
 }
 
-export function registerNativeModule(specifierKey: string, dllPath: string, arenaBytes = 65536): void {
-  nativeRegistry.set(specifierKey, { dllPath: resolve(dllPath), arenaBytes });
+export function registerNativeModule(
+  specifierKey: string,
+  dllPath: string,
+  opts: number | { readonly arenaBytes?: number; readonly ops?: NativeOpsSchema } = 65536,
+): void {
+  const arenaBytes = typeof opts === 'number' ? opts : (opts.arenaBytes ?? 65536);
+  const ops = typeof opts === 'number' ? undefined : opts.ops;
+  nativeRegistry.set(specifierKey, { dllPath: resolve(dllPath), arenaBytes, ops });
 }
 
 export function loadRegisteredNative(specifierKey: string): NativeB8gModuleHandle {
   const entry = nativeRegistry.get(specifierKey);
   if (!entry) throw new Error(`[stealify/node] No native b8g-stealify-abi module registered for "${specifierKey}"`);
   const arena = new ArrayBuffer(entry.arenaBytes);
-  return getNapiBridge().loadModule(entry.dllPath, arena);
+  const raw = getNapiBridge().loadModule(entry.dllPath, arena);
+  if (!entry.ops) return raw;
+
+  const bound: Record<string, unknown> = Object.create(raw);
+  for (const [methodName, spec] of Object.entries(entry.ops)) {
+    bound[methodName] =
+      spec.kind === 'str'
+        ? (arg: string) => raw.stepStr(spec.op, arg)
+        : (arg = 0) => raw.step(spec.op, arg);
+  }
+  return bound as NativeB8gModuleHandle;
 }
 
 let hooksInstalled = false;
