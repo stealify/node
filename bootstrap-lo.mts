@@ -34,6 +34,7 @@ export interface LoGlobal {
   exit(code?: number): never;
   readonly fs: LoFsPrimitive;
   load<T = unknown>(name: string): T;
+  loadModule<T = unknown>(specifier: string): T;
 }
 
 export interface StealifyModulesRegistry {
@@ -95,6 +96,7 @@ const lo: LoGlobal = {
   exit: (code = 0) => process.exit(code),
   fs: fsPrimitive,
   load: <T = unknown>(name: string) => stealifyModules.load<T>(name),
+  loadModule: <T = unknown>(specifier: string) => stealifyModules.load<T>(specifier),
 };
 
 (globalThis as Record<string, unknown>).stealifyModules = stealifyModules;
