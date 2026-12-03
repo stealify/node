@@ -1,0 +1,12 @@
+# `stealify/node` — Universal Node-API (N-API) Bridge & Resolver Hooks for `b8g-stealify-abi.h`
+
+Bridges **any** Node.js version (18 / 20 / 22 / 24 / 26 / 27+) directly to native 4-symbol **`b8g-stealify-abi.h`** C++20/C11 modules (`b8g-domain-stack.dll`, `b8g-web-slab.dll`, etc.) with **zero `node-gyp`** and **zero Node SDK download**:
+
+- **[`b8g-stealify-napi.mts`](b8g-stealify-napi.mts)**: StealifyLang module (`stealify/lang` `defineBuild` + `runMain`) compiling `b8g-stealify-napi.node` via `b8g-cc -std=c++20 -O2 -fno-exceptions -fno-rtti -Werror`, resolving `napi_*` symbols directly from the host Node binary.
+- **[`register-hooks.mts`](register-hooks.mts)**: ESM `module.registerHooks()` resolver mapping `import mod from 'b8g:domain-stack'` straight to the native `b8g-stealify-abi.h` shared library over a zero-copy `ArrayBuffer` arena.
+
+## Verify
+
+```powershell
+node --test stealify-node.test.mts
+```
