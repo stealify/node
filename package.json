@@ -1,0 +1,19 @@
+{
+  "name": "@stealify/node",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "BSD-3-Clause",
+  "description": "Universal Node-API (N-API) bridge & module.registerHooks() resolver for b8g-stealify-abi.h shared modules (zero node-gyp).",
+  "exports": {
+    ".": "./register-hooks.mts",
+    "./napi": "./b8g-stealify-napi.mts",
+    "./bootstrap": "./bootstrap-lo.mts"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test *.test.mts",
+    "manifest": "node scripts/release-manifest.mts"
+  }
+}

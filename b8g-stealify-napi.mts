@@ -12,10 +12,10 @@
  *       `{ name, ociRef, magic, abiVersion, arenaMinBytes, step(op, arg), stepStr(op, str), close() }`
  */
 
-import { copyFileSync, existsSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { defineBuild, runMain } from '../lang/src/build-api.mts';
 
 export function emitB8gStealifyNapiCpp20(): string {
   return String.raw`/* SPDX-License-Identifier: BSD-3-Clause */
@@ -241,22 +241,41 @@ extern "C" NAPI_EXPORT napi_value napi_register_module_v1(napi_env env, napi_val
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-export const napiBridgeBuild = defineBuild({
-  name: 'b8g-stealify-napi',
-  lang: 'cpp20',
-  outDir: join(HERE, 'out'),
-  emitSource: emitB8gStealifyNapiCpp20,
-});
-
+/**
+ * Ensures `b8g-stealify-napi.node` exists in `outDir`, compiling the emitted
+ * C++20 source directly with `CXX` / `clang++` / `g++` (zero `node-gyp`, zero
+ * sibling `../lang` coupling).
+ */
 export function ensureNapiAddon(outDir = join(HERE, 'out')): string {
-  const addonPath = join(resolve(outDir), 'b8g-stealify-napi.node');
-  if (!existsSync(addonPath)) {
-    const shared = napiBridgeBuild.buildShared(outDir);
-    copyFileSync(shared.outPath, addonPath);
-  }
-  return addonPath;
-}
+  const dir = resolve(outDir);
+  const addonPath = join(dir, 'b8g-stealify-napi.node');
+  if (existsSync(addonPath)) return addonPath;
 
-if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/')}`) {
-  runMain(napiBridgeBuild);
+  mkdirSync(dir, { recursive: true });
+  const srcPath = join(dir, 'b8g-stealify-napi.cpp');
+  writeFileSync(srcPath, emitB8gStealifyNapiCpp20(), 'utf8');
+
+  const ext = process.platform === 'win32' ? '.dll' : process.platform === 'darwin' ? '.dylib' : '.so';
+  const sharedPath = join(dir, `b8g-stealify-napi${ext}`);
+  const compiler = process.env.CXX ?? (process.platform === 'win32' ? 'clang++' : 'c++');
+  const args = [
+    '-std=c++20',
+    '-O2',
+    '-fno-exceptions',
+    '-fno-rtti',
+    '-shared',
+    ...(process.platform === 'win32' ? [] : ['-fPIC']),
+    srcPath,
+    '-o',
+    sharedPath,
+  ];
+  const res = spawnSync(compiler, args, {
+    stdio: 'inherit',
+    shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(compiler),
+  });
+  if (res.status !== 0) {
+    throw new Error(`[stealify/node] Failed to compile b8g-stealify-napi.node with ${compiler} (exit ${res.status})`);
+  }
+  copyFileSync(sharedPath, addonPath);
+  return addonPath;
 }

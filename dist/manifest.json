@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "repo": "stealify/node",
+  "name": "@stealify/node",
+  "version": "0.1.0",
+  "triplet": "0.0.0-t65ca380f.435e79b0.16608408.0",
+  "license": "BSD-3-Clause",
+  "nodeEngines": ">=22.0.0",
+  "files": [
+    {
+      "name": "b8g-stealify-napi.mts",
+      "bytes": 11922,
+      "sha256": "65ca380f6126b436d299a133acdb900a47efdf25529fa976ad66637b6400b064"
+    },
+    {
+      "name": "bootstrap-lo.mts",
+      "bytes": 3511,
+      "sha256": "cf3fe3aa571437572441f87fd0953f83b912787aa64c0f56108f290023ef2494"
+    },
+    {
+      "name": "register-hooks.mts",
+      "bytes": 3769,
+      "sha256": "435e79b00765bb04f5ee2cda8b4a14219c5dd4a3ab58bea748ebcf0136df008f"
+    },
+    {
+      "name": "package.json",
+      "bytes": 532,
+      "sha256": "edf6b0671699203ed0805045163106380a7c3ed83444d6cb49831f22992aec07"
+    }
+  ]
+}

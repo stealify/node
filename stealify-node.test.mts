@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: BSD-3-Clause */
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +20,10 @@ interface DomainStackApi extends NativeB8gModuleHandle {
 }
 
 describe('stealify/node — ABI-Stable N-API Bridge + module.registerHooks for b8g-stealify-abi.h', () => {
-  it('loads real native C++20 b8g-domain-stack.dll via b8g:domain-stack with named methods (zero magic op numbers)', async () => {
+  it(
+    'loads real native C++20 b8g-domain-stack.dll via b8g:domain-stack with named methods (zero magic op numbers)',
+    { skip: !existsSync(DOMAIN_STACK_DLL) ? 'b8g-domain-stack.dll not present on this host' : false },
+    async () => {
     registerNativeModule('b8g:domain-stack', DOMAIN_STACK_DLL, {
       arenaBytes: 65536,
       ops: {
